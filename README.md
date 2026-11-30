@@ -60,6 +60,27 @@ make test-ingress
 
 This sends `GET /health` and `GET /api/shopcarts` to `http://127.0.0.1:8080` (override with `BASE_URL=...`). It retries each check up to 10 times while the Ingress comes up, and exits nonzero if either check fails.
 
+## Running the Tekton Git Clone Pipeline
+
+Log in to OpenShift with `oc` and select the shared Shopcarts project. From the repository root, apply the shared workspace, Tasks, and Pipeline:
+
+```bash
+oc apply -f .tekton/workspace.yaml
+oc apply -f .tekton/git-clone.yaml
+oc apply -f .tekton/tasks.yaml
+oc apply -f .tekton/pipeline.yaml
+```
+
+In the OpenShift web console, open **Pipelines**, select the Shopcarts pipeline, and click **Start**. Set the following values:
+
+| Field | Value |
+| --- | --- |
+| `repo-url` | Defaults to `https://github.com/CSCI-GA-2820-FA26-003/shopcarts.git`. Change it to clone a different repository. |
+| `revision` | Defaults to `master`. To check out a different revision, enter a branch name, tag, or commit SHA. |
+| `source` workspace | Select **PersistentVolumeClaim**, then choose `shopcarts-workspace`. |
+
+Start the run. Open the resulting PipelineRun, confirm that the `clone` Task shows **Succeeded**, and check its logs for the checked-out commit SHA. The Clone Task writes the source code to the shared `source` workspace for downstream Tasks.
+
 ## Database
 
 The service uses two tables in PostgreSQL, defined in `service/models/`.
