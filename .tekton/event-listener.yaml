@@ -1,0 +1,32 @@
+apiVersion: triggers.tekton.dev/v1beta1
+kind: EventListener
+metadata:
+  name: shopcarts-github
+spec:
+  serviceAccountName: shopcarts-trigger-sa
+  triggers:
+    - name: shopcarts-master-push
+      interceptors:
+        - ref:
+            name: github
+            kind: ClusterInterceptor
+          params:
+            - name: secretRef
+              value:
+                secretName: shopcarts-webhook-secret
+                secretKey: token
+            - name: eventTypes
+              value: ["push"]
+        - ref:
+            name: cel
+            kind: ClusterInterceptor
+          params:
+            - name: filter
+              value: >-
+                body.repository.full_name == 'CSCI-GA-2820-FA26-003/shopcarts'
+                && body.ref == 'refs/heads/master'
+                && body.deleted == false
+      bindings:
+        - ref: shopcarts-github-push
+      template:
+        ref: shopcarts-github-push

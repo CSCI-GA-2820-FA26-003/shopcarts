@@ -1,0 +1,27 @@
+apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerTemplate
+metadata:
+  name: shopcarts-github-push
+spec:
+  params:
+    - name: repo-url
+      description: Git clone URL from the GitHub push event
+    - name: revision
+      description: Commit SHA from the GitHub push event
+  resourcetemplates:
+    - apiVersion: tekton.dev/v1
+      kind: PipelineRun
+      metadata:
+        generateName: shopcarts-push-
+      spec:
+        pipelineRef:
+          name: shopcarts
+        params:
+          - name: repo-url
+            value: $(tt.params.repo-url)
+          - name: revision
+            value: $(tt.params.revision)
+        workspaces:
+          - name: source
+            persistentVolumeClaim:
+              claimName: shopcarts-workspace
