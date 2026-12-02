@@ -57,3 +57,33 @@ spec:
         pipenv verify
         pipenv sync --dev
         exec pipenv run make test
+---
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: shopcarts-lint
+spec:
+  workspaces:
+    - name: source
+      description: Repository checkout to lint.
+  steps:
+    - name: lint
+      image: python:3.12-bookworm
+      workingDir: $(workspaces.source.path)
+      env:
+        - name: PIPENV_DONT_LOAD_ENV
+          value: "1"
+      script: |
+        #!/bin/sh
+        set -eu
+
+        export HOME="$(mktemp -d)"
+        python -m venv "$HOME/lint-venv"
+        . "$HOME/lint-venv/bin/activate"
+        python -m pip install --no-cache-dir pipenv
+        pipenv verify
+        pipenv sync --dev
+
+        pipenv run flake8 service tests --count --select=E9,F63,F7,F82 --show-source --statistics
+        pipenv run flake8 service tests --count --max-complexity=10 --max-line-length=127 --statistics
+        pipenv run pylint service tests --max-line-length=127

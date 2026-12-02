@@ -40,10 +40,17 @@ spec:
       workspaces:
         - name: output
           workspace: source
-
-    - name: test
+    - name: lint
       runAfter:
         - clone
+      taskRef:
+        name: shopcarts-lint
+      workspaces:
+        - name: source
+          workspace: source
+    - name: test
+      runAfter:
+        - lint
       taskRef:
         name: shopcarts-test
       params:
