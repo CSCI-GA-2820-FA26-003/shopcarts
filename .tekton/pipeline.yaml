@@ -10,6 +10,12 @@ spec:
     - name: revision
       type: string
       default: master
+    - name: test-db-secret
+      type: string
+      default: shopcarts-test-db-connection
+    - name: test-db-secret-key
+      type: string
+      default: DATABASE_URI
   workspaces:
     - name: source
       description: Shared checkout for the repository and downstream tasks.
@@ -20,6 +26,7 @@ spec:
       workspaces:
         - name: source
           workspace: source
+
     - name: clone
       runAfter:
         - check-workspace
@@ -32,4 +39,18 @@ spec:
           value: $(params.revision)
       workspaces:
         - name: output
+          workspace: source
+
+    - name: test
+      runAfter:
+        - clone
+      taskRef:
+        name: shopcarts-test
+      params:
+        - name: test-db-secret
+          value: $(params.test-db-secret)
+        - name: test-db-secret-key
+          value: $(params.test-db-secret-key)
+      workspaces:
+        - name: source
           workspace: source
