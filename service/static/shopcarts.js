@@ -110,7 +110,7 @@ form.addEventListener("submit", async (event) => {
 deleteForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  if (deleteButton.disabled || !deleteForm.reportValidity()) {
+  if (deleteButton.disabled || readButton.disabled || !deleteForm.reportValidity()) {
     return;
   }
 
@@ -137,6 +137,10 @@ deleteForm.addEventListener("submit", async (event) => {
 
     if (resultShopcartId.textContent === String(shopcartId)) {
       clearResult();
+    }
+
+    if (readResultId.textContent === String(shopcartId)) {
+      clearReadResult();
     }
 
     deleteInput.value = "";
@@ -184,6 +188,12 @@ function clearReadResult() {
   readResultCustomer.textContent = "";
   readResultCount.textContent = "";
   readResultItems.textContent = "";
+  itemRows.replaceChildren();
+  itemTable.hidden = true;
+  replaceItemsForm.reset();
+  replaceItemsPanel.open = false;
+  resetItemEdit();
+  showItemMessage("", "idle");
   readResultStatus.textContent = "";
   updateInput.value = "";
   addItemButton.disabled = true;
@@ -249,8 +259,8 @@ readForm.addEventListener("submit", async (event) => {
     readResultId.textContent = String(shopcart.id);
     readResultCustomer.textContent = String(shopcart.customer_id);
     readResultCount.textContent = String(shopcart.items.length);
-    readResultItems.textContent = JSON.stringify(shopcart.items, null, 2);
     readResultStatus.textContent = shopcart.status;
+    displayItems(shopcart.items);
     readPanel.hidden = false;
     updateInput.value = String(shopcart.customer_id);
     addItemButton.disabled = isDisplayedShopcartCheckedOut();
@@ -448,6 +458,7 @@ updateForm.addEventListener("submit", async (event) => {
 
     if (response.status === 409) {
       readResultStatus.textContent = STATUS_CHECKED_OUT;
+      updateItemControls();
       showUpdateMessage(
         "This shopcart has been checked out and cannot be modified.",
         "error"
@@ -488,7 +499,7 @@ updateForm.addEventListener("submit", async (event) => {
 
     readResultCustomer.textContent = String(shopcart.customer_id);
     readResultCount.textContent = String(shopcart.items.length);
-    readResultItems.textContent = JSON.stringify(shopcart.items, null, 2);
+    displayItems(shopcart.items);
     updateInput.value = String(shopcart.customer_id);
 
     showUpdateMessage("Shopcart updated successfully.", "success");
@@ -581,8 +592,8 @@ checkoutForm.addEventListener("submit", async (event) => {
     }
 
     readResultCount.textContent = String(shopcart.items.length);
-    readResultItems.textContent = JSON.stringify(shopcart.items, null, 2);
     readResultStatus.textContent = shopcart.status;
+    displayItems(shopcart.items);
 
     showCheckoutMessage("Shopcart checked out successfully.", "success");
   } catch {
@@ -633,10 +644,8 @@ addItemForm.addEventListener("submit", async (event) => {
   }
 
   const shopcartId = Number(readResultId.textContent);
-  const endpoint = addItemForm.dataset.endpointTemplate.replace(
-    /\/0\/items$/,
-    `/${shopcartId}/items`
-  );
+  const editing = editedItemId !== null;
+  const endpoint = itemEndpoint(editedItemId);
   const readEndpoint = readForm.dataset.endpointTemplate.replace(
     /\/0$/,
     `/${shopcartId}`
@@ -657,17 +666,22 @@ addItemForm.addEventListener("submit", async (event) => {
   updateButton.disabled = true;
   checkoutButton.disabled = true;
   readButton.disabled = true;
-  showAddItemMessage("Adding item...", "pending");
+  showAddItemMessage(editing ? "Saving item..." : "Adding item...", "pending");
 
   try {
     const response = await fetch(endpoint, {
-      method: "POST",
+      method: editing ? "PUT" : "POST",
       headers: {
         "Content-Type": "application/json",
         "Accept": "application/json"
       },
       body: JSON.stringify(item)
     });
+
+    if (response.status === 404 && editing) {
+      showAddItemMessage("Item no longer found. Refresh the items and try again.", "error");
+      return;
+    }
 
     if (response.status === 404) {
       clearReadResult();
@@ -680,6 +694,7 @@ addItemForm.addEventListener("submit", async (event) => {
 
     if (response.status === 409) {
       readResultStatus.textContent = STATUS_CHECKED_OUT;
+      updateItemControls();
       showAddItemMessage(
         "This shopcart has been checked out and cannot be modified.",
         "error"
@@ -689,15 +704,15 @@ addItemForm.addEventListener("submit", async (event) => {
 
     if (response.status === 400) {
       showAddItemMessage(
-        "Unable to add item. Check the item details and try again.",
+        "Unable to save item. Check the item details and try again.",
         "error"
       );
       return;
     }
 
-    if (response.status !== 201) {
+    if (response.status !== (editing ? 200 : 201)) {
       showAddItemMessage(
-        "The service could not add the item. Retrieve the shopcart again to check its current items.",
+        "The service could not save the item. Retrieve the shopcart again to check its current items.",
         "error"
       );
       return;
@@ -719,7 +734,7 @@ addItemForm.addEventListener("submit", async (event) => {
       shopcart = await refresh.json();
     } catch {
       showAddItemMessage(
-        "Item added, but the shopcart could not be refreshed. Retrieve it again to see its current items.",
+        "Item saved, but the shopcart could not be refreshed. Retrieve it again to see its current items.",
         "error"
       );
       return;
@@ -731,7 +746,7 @@ addItemForm.addEventListener("submit", async (event) => {
       typeof shopcart.status !== "string"
     ) {
       showAddItemMessage(
-        "Item added, but the shopcart could not be refreshed. Retrieve it again to see its current items.",
+        "Item saved, but the shopcart could not be refreshed. Retrieve it again to see its current items.",
         "error"
       );
       return;
@@ -739,15 +754,15 @@ addItemForm.addEventListener("submit", async (event) => {
 
     readResultCustomer.textContent = String(shopcart.customer_id);
     readResultCount.textContent = String(shopcart.items.length);
-    readResultItems.textContent = JSON.stringify(shopcart.items, null, 2);
     readResultStatus.textContent = shopcart.status;
+    displayItems(shopcart.items);
     updateInput.value = String(shopcart.customer_id);
 
-    clearAddItemFields();
-    showAddItemMessage("Item added successfully.", "success");
+    resetItemEdit();
+    showAddItemMessage(editing ? "Item updated successfully." : "Item added successfully.", "success");
   } catch {
     showAddItemMessage(
-      "Unable to add the item. Check your connection and retrieve the shopcart again.",
+      "Unable to save the item. Check your connection and retrieve the shopcart again.",
       "error"
     );
   } finally {
@@ -757,3 +772,295 @@ addItemForm.addEventListener("submit", async (event) => {
     updateButton.disabled = readPanel.hidden || isDisplayedShopcartCheckedOut();
   }
 });
+
+const itemTable = document.getElementById("shopcart-items-table");
+const itemRows = document.getElementById("shopcart-items-body");
+const itemMessage = document.getElementById("item-message");
+const itemHeading = document.getElementById("item-form-heading");
+const cancelItemEdit = document.getElementById("cancel-item-edit-btn");
+const replaceItemsPanel = document.getElementById("replace-items-panel");
+const replaceItemsForm = document.getElementById("replace-items-form");
+const replaceItemsInput = document.getElementById("replacement-items");
+const replaceItemsButton = document.getElementById("replace-items-btn");
+const clearItemsButton = document.getElementById("clear-items-btn");
+const checkTotalButton = document.getElementById("check-total-btn");
+const priceFormat = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+});
+let editedItemId = null;
+
+function showItemMessage(text, state) {
+  itemMessage.textContent = text;
+  itemMessage.dataset.state = state;
+}
+
+function resetItemEdit() {
+  editedItemId = null;
+  clearAddItemFields();
+  itemHeading.textContent = "Add Item";
+  addItemButton.textContent = "Add Item";
+  cancelItemEdit.hidden = true;
+}
+
+function itemEndpoint(itemId = null) {
+  const endpoint = addItemForm.dataset.endpointTemplate.replace(
+    /\/0\/items$/,
+    `/${readResultId.textContent}/items`
+  );
+  return itemId === null ? endpoint : `${endpoint}/${itemId}`;
+}
+
+function updateItemControls() {
+  const locked = isDisplayedShopcartCheckedOut();
+  clearItemsButton.disabled = locked || itemRows.children.length === 0;
+  replaceItemsButton.disabled = locked;
+  for (const button of itemRows.querySelectorAll("button[data-mutates]")) {
+    button.disabled = locked;
+  }
+}
+
+function displayItems(items) {
+  readResultItems.textContent = JSON.stringify(items, null, 2);
+  readResultItems.hidden = items.length !== 0;
+  readResultCount.textContent = String(items.length);
+  itemRows.replaceChildren();
+  itemTable.hidden = items.length === 0;
+
+  for (const item of items) {
+    const row = itemRows.insertRow();
+    const values = [item.id, item.product_id, item.name, priceFormat.format(item.price), item.quantity];
+    for (const value of values) {
+      row.insertCell().textContent = String(value);
+    }
+
+    const actions = row.insertCell();
+    for (const action of ["View", "Edit", "Remove"]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = action;
+      button.setAttribute("aria-label", `${action} item ${item.id}`);
+      if (action !== "View") {
+        button.dataset.mutates = "";
+      }
+      if (action === "Remove") {
+        button.classList.add("danger-button");
+      }
+      button.addEventListener("click", () => handleItemAction(action, item.id));
+      actions.append(button);
+    }
+  }
+
+  updateItemControls();
+}
+
+async function itemRequest(endpoint, method = "GET", body) {
+  const options = { method, headers: { Accept: "application/json" } };
+  if (body !== undefined) {
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(body);
+  }
+  const response = await fetch(endpoint, options);
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.message || `Request failed (HTTP ${response.status}).`);
+  }
+  return response.status === 204 ? null : response.json();
+}
+
+async function runItemAction(action) {
+  if (readButton.disabled || readPanel.hidden) {
+    return;
+  }
+  readButton.disabled = true;
+  addItemButton.disabled = true;
+  updateButton.disabled = true;
+  checkoutButton.disabled = true;
+  showItemMessage("Working…", "pending");
+
+  try {
+    showItemMessage(await action(), "success");
+  } catch (error) {
+    showItemMessage(error.message || "The request failed. Try retrieving the shopcart again.", "error");
+  } finally {
+    readButton.disabled = false;
+    checkoutButton.disabled = readPanel.hidden;
+    addItemButton.disabled = readPanel.hidden || isDisplayedShopcartCheckedOut();
+    updateButton.disabled = addItemButton.disabled;
+    updateItemControls();
+  }
+}
+
+async function refreshItems() {
+  displayItems(await itemRequest(itemEndpoint()));
+}
+
+function handleItemAction(action, itemId) {
+  if (readButton.disabled || (action !== "View" && isDisplayedShopcartCheckedOut())) {
+    return;
+  }
+
+  if (action === "Remove") {
+    if (window.confirm(`Remove item ${itemId} from this shopcart?`)) {
+      return runItemAction(async () => {
+        await itemRequest(itemEndpoint(itemId), "DELETE");
+        resetItemEdit();
+        await refreshItems();
+        return `Item ${itemId} removed.`;
+      });
+    }
+    return;
+  }
+
+  return runItemAction(async () => {
+    const item = await itemRequest(itemEndpoint(itemId));
+    if (action === "View") {
+      return `Item ${item.id}: ${item.name} · ${item.description || "No description"} · ${priceFormat.format(item.price)} × ${item.quantity}`;
+    }
+
+    editedItemId = item.id;
+    itemHeading.textContent = `Edit Item ${item.id}`;
+    addItemButton.textContent = "Save Item";
+    cancelItemEdit.hidden = false;
+    addItemProductId.value = item.product_id;
+    addItemName.value = item.name;
+    addItemDescription.value = item.description ?? "";
+    addItemPrice.value = item.price;
+    addItemQuantity.value = item.quantity;
+    addItemName.focus();
+    return `Editing item ${item.id}.`;
+  });
+}
+
+cancelItemEdit.addEventListener("click", resetItemEdit);
+document.getElementById("refresh-items-btn").addEventListener("click", () =>
+  runItemAction(async () => {
+    await refreshItems();
+    return "Items refreshed.";
+  })
+);
+clearItemsButton.addEventListener("click", () => {
+  if (!readButton.disabled && !clearItemsButton.disabled &&
+    window.confirm("Remove all items from this shopcart?")) {
+    return runItemAction(async () => {
+      await itemRequest(itemEndpoint(), "DELETE");
+      resetItemEdit();
+      await refreshItems();
+      return "All items removed.";
+    });
+  }
+});
+checkTotalButton.addEventListener("click", () =>
+  runItemAction(async () => {
+    const endpoint = checkTotalButton.dataset.endpointTemplate.replace(
+      /\/0\/total$/,
+      `/${readResultId.textContent}/total`
+    );
+    const result = await itemRequest(endpoint);
+    return `Shopcart total: ${priceFormat.format(result.total)}`;
+  })
+);
+
+replaceItemsForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (readButton.disabled || replaceItemsButton.disabled || !replaceItemsForm.reportValidity()) {
+    return;
+  }
+
+  let items;
+  try {
+    items = JSON.parse(replaceItemsInput.value);
+  } catch {
+    showItemMessage("Enter a valid JSON array of items.", "error");
+    return;
+  }
+
+  if (!Array.isArray(items) || items.some((item) =>
+    !item || typeof item !== "object" || Array.isArray(item) ||
+    !Number.isInteger(item.product_id) || item.product_id < 1 || item.product_id > 2147483647 ||
+    typeof item.name !== "string" || !item.name.trim() || item.name.length > 64 ||
+    typeof item.price !== "number" || !Number.isFinite(item.price) || item.price < 0 ||
+    !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 2147483647 ||
+    (item.description != null && (typeof item.description !== "string" || item.description.length > 256))
+  )) {
+    showItemMessage("Each item needs a product ID, name, price, and positive quantity.", "error");
+    return;
+  }
+
+  if (window.confirm("Replace all existing items with this list?")) {
+    return runItemAction(async () => {
+      const endpoint = readForm.dataset.endpointTemplate.replace(/\/0$/, `/${readResultId.textContent}`);
+      const replacement = items.map(({ product_id, name, description, price, quantity }) =>
+        ({ product_id, name, description, price, quantity })
+      );
+      const shopcart = await itemRequest(endpoint, "PUT", { items: replacement });
+      resetItemEdit();
+      displayItems(shopcart.items);
+      replaceItemsForm.reset();
+      replaceItemsPanel.open = false;
+      return "Item list replaced.";
+    });
+  }
+});
+
+(() => {
+  const nav = document.querySelector(".page-header nav");
+  if (!nav) return;
+
+  const sections = new Map(
+    [...document.querySelectorAll("main > section[aria-labelledby]")].map(
+      (section) => [section.getAttribute("aria-labelledby"), section]
+    )
+  );
+
+  const groups = [
+    ["read-heading", ["read-heading"]],
+    ["delete-heading", ["delete-heading"]],
+    ["create-heading", ["create-heading", "query-heading"]]
+  ];
+
+  const createSection = sections.get("create-heading");
+  const querySection = sections.get("query-heading");
+
+  if (createSection && querySection) {
+    createSection.after(querySection);
+  }
+
+  const controls = [];
+  const panels = new Set();
+
+  for (const [heading, panelHeadings] of groups) {
+    const link = nav.querySelector(`a[href="#${heading}"]`);
+    const groupPanels = panelHeadings.map((id) => sections.get(id));
+
+    if (!link || groupPanels.some((panel) => !panel)) continue;
+
+    for (const panel of groupPanels) {
+      panel.id ||= `${panel.getAttribute("aria-labelledby")}-panel`;
+      panel.hidden = true;
+      panels.add(panel);
+    }
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = link.textContent.trim();
+    button.setAttribute("aria-expanded", "false");
+    button.setAttribute("aria-controls", groupPanels.map((panel) => panel.id).join(" "));
+    link.replaceWith(button);
+    controls.push({ button, groupPanels });
+  }
+
+  for (const control of controls) {
+    control.button.addEventListener("click", () => {
+      const shouldOpen = control.button.getAttribute("aria-expanded") === "false";
+
+      for (const { button } of controls) {
+        button.setAttribute("aria-expanded", String(shouldOpen && button === control.button));
+      }
+
+      for (const panel of panels) {
+        panel.hidden = !shouldOpen || !control.groupPanels.includes(panel);
+      }
+    });
+  }
+})();

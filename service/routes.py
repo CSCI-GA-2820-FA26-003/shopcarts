@@ -78,6 +78,7 @@ def index():
             shopcarts_url=api.url_for(ShopcartCollection),
             shopcart_url=api.url_for(ShopcartResource, shopcart_id=0),
             items_url=api.url_for(ItemCollection, shopcart_id=0),
+            total_url=api.url_for(ShopcartTotalResource, shopcart_id=0),
             checkout_url=api.url_for(CheckoutResource, shopcart_id=0),
         ),
         status.HTTP_200_OK,
@@ -330,15 +331,13 @@ class ShopcartResource(Resource):
                     "items must be a list",
                 )
 
-            # Delete all existing items
-            for item in list(shopcart.items):
-                item.delete()
-
-            # Add the new items
+            replacement_items = []
             for item_data in data["items"]:
                 item = Item()
                 item.deserialize(item_data)
-                shopcart.items.append(item)
+                replacement_items.append(item)
+
+            shopcart.items = replacement_items
 
         # Save the changes
         shopcart.update()
