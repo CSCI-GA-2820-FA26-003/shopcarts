@@ -81,6 +81,25 @@ In the OpenShift web console, open **Pipelines**, select the Shopcarts pipeline,
 
 Start the run. Open the resulting PipelineRun, confirm that the `clone` Task shows **Succeeded**, and check its logs for the checked-out commit SHA. The Clone Task writes the source code to the shared `source` workspace for downstream Tasks.
 
+### Build Task
+
+The `build` Task (`shopcarts-build`, a copy of the OpenShift Pipelines `buildah` Task) builds the image from the repository `Dockerfile`, using the cloned source as the build context. It runs only after `lint` and `test` both pass, then pushes the image to the project's internal registry:
+
+```text
+image-registry.openshift-image-registry.svc:5000/<project>/<IMAGE_NAME>:<commit SHA>
+```
+
+| Item | Value |
+| --- | --- |
+| `IMAGE_NAME` | Pipeline parameter. Defaults to `shopcarts`. |
+| Tag | The commit SHA from the `clone` Task's `commit` result. |
+| `IMAGE_URL` result | The full image reference that was pushed. |
+| `IMAGE_DIGEST` result | The `sha256:` digest of the pushed image. |
+
+Later Tasks should use `$(tasks.build.results.IMAGE_URL)` (or `IMAGE_DIGEST`) instead of rebuilding the image name.
+
+To confirm a build, check that the `build` Task shows **Succeeded** and that its results contain `IMAGE_URL` and `IMAGE_DIGEST`, then run `oc get istag shopcarts:<commit SHA>`. Any build or push error, such as a missing Dockerfile or a rejected push, marks the TaskRun and the PipelineRun as **Failed**.
+
 ## Database
 
 The service uses two tables in PostgreSQL, defined in `service/models/`.
