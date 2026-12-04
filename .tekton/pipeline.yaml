@@ -16,6 +16,10 @@ spec:
     - name: test-db-secret-key
       type: string
       default: DATABASE_URI
+    - name: IMAGE_NAME
+      type: string
+      default: shopcarts
+      description: Image stream name in the project's internal registry; the image is tagged with the cloned commit SHA.
   workspaces:
     - name: source
       description: Shared checkout for the repository and downstream tasks.
@@ -58,6 +62,22 @@ spec:
           value: $(params.test-db-secret)
         - name: test-db-secret-key
           value: $(params.test-db-secret-key)
+      workspaces:
+        - name: source
+          workspace: source
+    - name: build
+      runAfter:
+        - lint
+        - test
+      taskRef:
+        name: shopcarts-build
+      params:
+        - name: IMAGE
+          value: image-registry.openshift-image-registry.svc:5000/$(context.pipelineRun.namespace)/$(params.IMAGE_NAME):$(tasks.clone.results.commit)
+        - name: DOCKERFILE
+          value: ./Dockerfile
+        - name: CONTEXT
+          value: .
       workspaces:
         - name: source
           workspace: source
