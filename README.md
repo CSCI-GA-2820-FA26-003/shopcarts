@@ -96,6 +96,8 @@ image-registry.openshift-image-registry.svc:5000/<project>/<IMAGE_NAME>:<commit 
 | `IMAGE_URL` result | The full image reference that was pushed. |
 | `IMAGE_DIGEST` result | The `sha256:` digest of the pushed image. |
 
+The build step runs as root, which is the default for buildah on OpenShift. It overrides the pod-level user ID that webhook runs apply, because buildah can't build as an arbitrary non-root user on the Sandbox.
+
 Later Tasks should use `$(tasks.build.results.IMAGE_URL)` (or `IMAGE_DIGEST`) instead of rebuilding the image name.
 
 To confirm a build, check that the `build` Task shows **Succeeded** and that its results contain `IMAGE_URL` and `IMAGE_DIGEST`, then run `oc get istag shopcarts:<commit SHA>`. Any build or push error, such as a missing Dockerfile or a rejected push, marks the TaskRun and the PipelineRun as **Failed**.

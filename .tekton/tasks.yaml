@@ -88,7 +88,7 @@ spec:
         pipenv run flake8 service tests --count --max-complexity=10 --max-line-length=127 --statistics
         pipenv run pylint service tests --max-line-length=127
 ---
-# Copied from the openshift-pipelines `buildah` Task, version 0.8.0 (app.kubernetes.io/version).
+# Copied from the openshift-pipelines `buildah` Task, version 0.8.0, with one change: the build step runs as root.
 apiVersion: tekton.dev/v1
 kind: Task
 metadata:
@@ -227,6 +227,10 @@ spec:
       capabilities:
         add:
         - SETFCAP
+      # Overrides the pod-level forced UID that webhook runs apply: buildah cannot
+      # build as an arbitrary non-root UID on the Sandbox, so this step runs as root.
+      runAsUser: 0
+      runAsNonRoot: false
     volumeMounts:
     - mountPath: /scripts
       name: scripts-dir
