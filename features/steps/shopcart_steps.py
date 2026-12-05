@@ -41,6 +41,34 @@ TEST_ITEM = {
 }
 
 
+def open_operation(context, heading, field_id):
+    """Open a collapsed operation before interacting with its form."""
+    field = context.browser.find_element(By.ID, field_id)
+    if field.is_displayed():
+        return
+
+    context.wait.until(
+        conditions.element_to_be_clickable(
+            (
+                By.CSS_SELECTOR,
+                f'.page-header nav button[aria-controls~="{heading}-panel"]',
+            )
+        )
+    ).click()
+    context.wait.until(conditions.visibility_of_element_located((By.ID, field_id)))
+
+
+def open_field_operation(context, field_id):
+    """Open the operation that contains the named input."""
+    heading = {
+        "customer-id": "create-heading",
+        "query-customer-id": "create-heading",
+        "read-shopcart-id": "read-heading",
+        "delete-shopcart-id": "delete-heading",
+    }[field_id]
+    open_operation(context, heading, field_id)
+
+
 def wait_for_creation(context, expected_state):
     """Wait for a completed request and check its displayed result."""
 
@@ -67,9 +95,7 @@ def wait_for_creation(context, expected_state):
 def visit_administration_page(context):
     """Open the administration page."""
     context.browser.get(f"{context.base_url}/")
-    context.wait.until(
-        conditions.visibility_of_element_located((By.ID, "create-shopcart-form"))
-    )
+    context.wait.until(conditions.visibility_of_element_located((By.TAG_NAME, "h1")))
 
 
 @then('I should see the heading "{heading}"')
@@ -84,6 +110,7 @@ def check_heading(context, heading):
 @then('I should see the "{field}" field')
 def check_field(context, field):
     """Check that a named input is visible."""
+    open_field_operation(context, FIELD_IDS[field])
     context.wait.until(
         conditions.visibility_of_element_located((By.ID, FIELD_IDS[field]))
     )
@@ -109,6 +136,7 @@ def enter_new_customer_id(context):
 
     context.customer_id = customer_id
 
+    open_field_operation(context, FIELD_IDS["Customer ID"])
     element = context.wait.until(
         conditions.element_to_be_clickable((By.ID, FIELD_IDS["Customer ID"]))
     )
@@ -119,6 +147,10 @@ def enter_new_customer_id(context):
 @when('I press "{button}"')
 def press_button(context, button):
     """Click a named button."""
+    if button == "List All Shopcarts":
+        open_field_operation(context, "query-customer-id")
+    elif button == "Retrieve":
+        open_field_operation(context, "read-shopcart-id")
     element = context.wait.until(
         conditions.element_to_be_clickable((By.ID, BUTTON_IDS[button]))
     )
@@ -139,6 +171,7 @@ def check_successful_creation(context):
 
     assert shopcart_id.isdigit(), f"Expected a numeric shopcart ID, got {shopcart_id!r}"
     assert int(shopcart_id) > 0, shopcart_id
+    context.created_shopcart_id = shopcart_id
 
 
 @then("the created shopcart should belong to the entered customer")
@@ -184,12 +217,11 @@ def check_button_enabled(context, button):
 @when("I enter the created shopcart ID for deletion")
 def enter_created_shopcart_id_for_deletion(context):
     """Enter the created shopcart ID in the delete form."""
-    shopcart_id = context.browser.find_element(By.ID, "result-shopcart-id").text
-
-    assert shopcart_id.isdigit(), f"Expected a numeric shopcart ID, got {shopcart_id!r}"
+    shopcart_id = context.created_shopcart_id
 
     context.shopcart_id = int(shopcart_id)
 
+    open_field_operation(context, FIELD_IDS["Shopcart ID"])
     element = context.wait.until(
         conditions.element_to_be_clickable((By.ID, FIELD_IDS["Shopcart ID"]))
     )
@@ -250,11 +282,10 @@ def wait_for_retrieval(context, expected_state):
 @when("I enter the created shopcart ID for retrieval")
 def enter_created_shopcart_id(context):
     """Copy the ID displayed by the creation form into the retrieval form."""
-    shopcart_id = context.browser.find_element(By.ID, "result-shopcart-id").text
-
-    assert shopcart_id.isdigit(), f"Expected a numeric shopcart ID, got {shopcart_id!r}"
+    shopcart_id = context.created_shopcart_id
     context.read_shopcart_id = shopcart_id
 
+    open_field_operation(context, "read-shopcart-id")
     element = context.wait.until(
         conditions.element_to_be_clickable((By.ID, "read-shopcart-id"))
     )
@@ -302,6 +333,7 @@ def check_retrieved_item_count(context, count):
 @when("I enter a nonexistent shopcart ID for retrieval")
 def enter_nonexistent_shopcart_id(context):
     """Enter an unused ID in the local test database."""
+    open_field_operation(context, "read-shopcart-id")
     element = context.wait.until(
         conditions.element_to_be_clickable((By.ID, "read-shopcart-id"))
     )
@@ -359,6 +391,7 @@ def wait_for_query(context, expected_state):
 @when("I enter the created customer ID for query")
 def enter_created_customer_id_for_query(context):
     """Enter the customer ID used to create the shopcart."""
+    open_field_operation(context, "query-customer-id")
     element = context.wait.until(
         conditions.element_to_be_clickable((By.ID, "query-customer-id"))
     )
@@ -385,9 +418,7 @@ def check_query_result(context):
     assert len(rows) == 1, f"Expected 1 result, got {len(rows)}"
 
     cells = rows[0].find_elements(By.TAG_NAME, "td")
-    expected_shopcart_id = context.browser.find_element(
-        By.ID, "result-shopcart-id"
-    ).text
+    expected_shopcart_id = context.created_shopcart_id
 
     assert len(cells) == 3, f"Expected 3 result fields, got {len(cells)}"
     assert cells[0].text == expected_shopcart_id
@@ -400,6 +431,7 @@ def enter_nonexistent_customer_id_for_query(context):
     """Enter a customer ID that is not created by the BDD scenarios."""
     context.query_customer_id = 2147483647
 
+    open_field_operation(context, "query-customer-id")
     element = context.wait.until(
         conditions.element_to_be_clickable((By.ID, "query-customer-id"))
     )
@@ -443,9 +475,9 @@ def wait_for_update(context, expected_state):
     message = context.wait.until(request_finished)
     actual_state = message.get_attribute("data-state")
 
-    assert actual_state == expected_state, (
-        f"Expected {expected_state}, got {actual_state}: {message.text}"
-    )
+    assert (
+        actual_state == expected_state
+    ), f"Expected {expected_state}, got {actual_state}: {message.text}"
     return message
 
 
@@ -486,37 +518,27 @@ def check_successful_update(context):
 def check_updated_customer_id(context):
     """Check that the same cart displays the updated customer ID."""
     context.wait.until(
-        conditions.visibility_of_element_located(
-            (By.ID, "retrieved-shopcart")
-        )
+        conditions.visibility_of_element_located((By.ID, "retrieved-shopcart"))
     )
 
-    shopcart_id = context.browser.find_element(
-        By.ID, "read-result-shopcart-id"
-    ).text
-    customer_id = context.browser.find_element(
-        By.ID, "read-result-customer-id"
-    ).text
+    shopcart_id = context.browser.find_element(By.ID, "read-result-shopcart-id").text
+    customer_id = context.browser.find_element(By.ID, "read-result-customer-id").text
     update_input = context.browser.find_element(By.ID, "update-customer-id")
 
-    assert shopcart_id == context.read_shopcart_id, (
-        f"Expected shopcart {context.read_shopcart_id}, got {shopcart_id}"
-    )
-    assert customer_id == str(context.updated_customer_id), (
-        f"Expected customer {context.updated_customer_id}, got {customer_id}"
-    )
-    assert update_input.get_attribute("value") == str(
+    assert (
+        shopcart_id == context.read_shopcart_id
+    ), f"Expected shopcart {context.read_shopcart_id}, got {shopcart_id}"
+    assert customer_id == str(
         context.updated_customer_id
-    )
+    ), f"Expected customer {context.updated_customer_id}, got {customer_id}"
+    assert update_input.get_attribute("value") == str(context.updated_customer_id)
 
 
 @then("I should see an update shopcart not found message")
 def check_update_shopcart_not_found(context):
     """Check the rejection when a retrieved cart has been deleted."""
     message = wait_for_update(context, "error")
-    expected = (
-        "Shopcart not found. Retrieve an existing shopcart before updating."
-    )
+    expected = "Shopcart not found. Retrieve an existing shopcart before updating."
     assert message.text == expected, message.text
 
 
@@ -532,9 +554,10 @@ def wait_for_checkout(context, expected_state):
         message = browser.find_element(By.ID, "checkout-message")
         state = message.get_attribute("data-state")
 
-        if state in ("success", "error") and browser.find_element(
-            By.ID, "read-shopcart-btn"
-        ).is_enabled():
+        if (
+            state in ("success", "error")
+            and browser.find_element(By.ID, "read-shopcart-btn").is_enabled()
+        ):
             return message
 
         return False
@@ -542,9 +565,9 @@ def wait_for_checkout(context, expected_state):
     message = context.wait.until(request_finished)
     actual_state = message.get_attribute("data-state")
 
-    assert actual_state == expected_state, (
-        f"Expected {expected_state}, got {actual_state}: {message.text}"
-    )
+    assert (
+        actual_state == expected_state
+    ), f"Expected {expected_state}, got {actual_state}: {message.text}"
     return message
 
 
@@ -567,9 +590,9 @@ def wait_for_add_item(context, expected_state):
     message = context.wait.until(request_finished)
     actual_state = message.get_attribute("data-state")
 
-    assert actual_state == expected_state, (
-        f"Expected {expected_state}, got {actual_state}: {message.text}"
-    )
+    assert (
+        actual_state == expected_state
+    ), f"Expected {expected_state}, got {actual_state}: {message.text}"
     return message
 
 
@@ -633,9 +656,7 @@ def check_empty_checkout_error(context):
 def check_checkout_not_found(context):
     """Check the rejection when the retrieved shopcart has been deleted."""
     message = wait_for_checkout(context, "error")
-    expected = (
-        "Shopcart not found. Retrieve an existing shopcart before checking out."
-    )
+    expected = "Shopcart not found. Retrieve an existing shopcart before checking out."
     assert message.text == expected, message.text
 
 
@@ -647,7 +668,7 @@ def create_two_shopcarts(context):
         enter_new_customer_id(context)
         press_button(context, "Create Shopcart")
         check_successful_creation(context)
-        shopcart_id = context.browser.find_element(By.ID, "result-shopcart-id").text
+        shopcart_id = context.created_shopcart_id
         context.listed_shopcarts.append((shopcart_id, str(context.customer_id), "0"))
 
 

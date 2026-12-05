@@ -1,10 +1,15 @@
 :root {
     color-scheme: light;
-    font-family:
-        Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-        "Segoe UI", sans-serif;
-    background: #f4f7fb;
-    color: #172033;
+    font-family: Inter, "Segoe UI", system-ui, sans-serif;
+    background: #edf0f7;
+    color: #17213c;
+
+    --ink: #17213c;
+    --muted: #53617c;
+    --line: #d9e0ed;
+    --accent: #4338ca;
+    --accent-hover: #352bb0;
+    --danger: #9f263d;
 }
 
 * {
@@ -12,305 +17,429 @@
 }
 
 body {
-    min-height: 100vh;
     margin: 0;
-    padding: 48px 20px;
-    background:
-        radial-gradient(circle at top left, #dbeafe 0, transparent 32%),
-        radial-gradient(circle at top right, #e9d5ff 0, transparent 30%),
-        #f4f7fb;
+    padding: clamp(14px, 4vw, 48px);
 }
 
 main {
-    width: min(1100px, 100%);
+    display: grid;
+    gap: 16px;
+    max-width: 1320px;
     margin: 0 auto;
 }
 
+h1,
+h2,
+h3,
+h4 {
+    margin: 0;
+    line-height: 1.2;
+}
+
 h1 {
-    margin: 0 0 32px;
-    color: #111827;
-    font-size: clamp(2rem, 5vw, 3.2rem);
-    line-height: 1.1;
-    text-align: center;
-    letter-spacing: -0.04em;
-}
-
-h1::after {
-    display: block;
-    width: 72px;
-    height: 5px;
-    margin: 18px auto 0;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #2563eb, #7c3aed);
-    content: "";
-}
-
-main>section {
-    margin-bottom: 24px;
-    padding: 28px;
-    border: 1px solid rgb(226 232 240 / 90%);
-    border-radius: 20px;
-    background: rgb(255 255 255 / 88%);
-    box-shadow:
-        0 12px 30px rgb(15 23 42 / 8%),
-        0 2px 8px rgb(15 23 42 / 4%);
-    backdrop-filter: blur(12px);
-}
-
-main>section:hover {
-    box-shadow:
-        0 18px 40px rgb(15 23 42 / 11%),
-        0 3px 10px rgb(15 23 42 / 5%);
-    transform: translateY(-2px);
-    transition: 180ms ease;
+    max-width: 13ch;
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    letter-spacing: -0.045em;
 }
 
 h2 {
-    margin: 0 0 10px;
-    color: #1e293b;
-    font-size: 1.45rem;
+    font-size: 1.2rem;
+    letter-spacing: -0.02em;
 }
 
-h3,
+h3 {
+    font-size: 1.35rem;
+}
+
 h4 {
-    color: #334155;
+    font-size: 1rem;
+}
+
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 22px;
+    padding: clamp(24px, 4vw, 42px);
+    border-radius: 18px;
+    background:
+        radial-gradient(ellipse at top right, #423284, transparent 65%),
+        #171f3b;
+    color: #fff;
+}
+
+.page-header nav,
+#item-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+main>section {
+    min-width: 0;
+    padding: clamp(16px, 2.5vw, 26px);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 4px 14px rgb(23 33 60 / 5%);
+}
+
+main>section[aria-labelledby="read-heading"] {
+    border-top: 4px solid var(--accent);
+}
+
+main>section[aria-labelledby="delete-heading"] {
+    border-color: #e9cbd2;
+    background: #fff9fa;
 }
 
 p {
-    color: #64748b;
-    line-height: 1.6;
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.5;
 }
 
 form {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;
-    gap: 16px;
-    margin-top: 22px;
+    gap: 10px;
+    margin-top: 16px;
 }
 
 form p {
-    flex: 1;
+    min-width: 0;
     margin: 0;
+}
+
+form>h4 {
+    grid-column: 1 / -1;
 }
 
 label {
     display: block;
-    margin-bottom: 8px;
-    color: #334155;
-    font-size: 0.9rem;
-    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--ink);
+    font-size: 0.84rem;
+    font-weight: 650;
 }
 
-input {
-    width: 100%;
-    min-height: 46px;
-    padding: 10px 14px;
-    border: 1px solid #cbd5e1;
-    border-radius: 10px;
-    outline: none;
-    background: #fff;
-    color: #0f172a;
+input,
+textarea,
+button {
+    min-height: 42px;
+    border-radius: 8px;
     font: inherit;
-    transition:
-        border-color 150ms ease,
-        box-shadow 150ms ease;
 }
 
-input:focus {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 4px rgb(37 99 235 / 14%);
+input,
+textarea {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid #aab6ce;
+    background: #fcfdff;
+    color: var(--ink);
+}
+
+textarea {
+    resize: vertical;
 }
 
 button {
-    min-height: 46px;
-    padding: 10px 22px;
-    border: 0;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #2563eb, #4f46e5);
-    box-shadow: 0 6px 16px rgb(37 99 235 / 20%);
+    padding: 8px 14px;
+    border: 1px solid transparent;
+    background: var(--accent);
     color: #fff;
-    font: inherit;
+    font-size: 0.88rem;
     font-weight: 700;
     cursor: pointer;
-    transition:
-        transform 150ms ease,
-        box-shadow 150ms ease,
-        opacity 150ms ease;
 }
 
 button:hover:not(:disabled) {
-    box-shadow: 0 9px 22px rgb(37 99 235 / 28%);
-    transform: translateY(-1px);
+    background: var(--accent-hover);
 }
 
-button:active:not(:disabled) {
-    transform: translateY(0);
+.page-header nav :is(a, button) {
+    min-height: 0;
+    padding: 9px 12px;
+    border: 1px solid #8582b3;
+    border-radius: 8px;
+    background: transparent;
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 650;
+    line-height: 1.4;
+    text-decoration: none;
 }
 
-button:disabled {
+.page-header nav :is(a, button):hover {
+    background: #50478a;
+}
+
+.page-header nav [aria-expanded="true"],
+.page-header nav [aria-expanded="true"]:hover {
+    border-color: #e0dbff;
+    background: #e0dbff;
+    color: #241d51;
+}
+
+:where(a, button, input, textarea, summary):focus-visible {
+    outline: 3px solid #8b7cf5;
+    outline-offset: 3px;
+}
+
+#list-shopcarts-btn,
+#refresh-items-btn,
+#cancel-item-edit-btn,
+.item-table button:not(.danger-button) {
+    border-color: #bdc5e7;
+    background: #f3f2ff;
+    color: #3730a3;
+}
+
+#list-shopcarts-btn:hover:not(:disabled),
+#refresh-items-btn:hover:not(:disabled),
+#cancel-item-edit-btn:hover:not(:disabled),
+.item-table button:not(.danger-button):hover:not(:disabled) {
+    background: #e7e4ff;
+}
+
+#delete-shopcart-btn,
+.danger-button {
+    border-color: #e7bbc5;
+    background: #fff0f3;
+    color: var(--danger);
+}
+
+#delete-shopcart-btn:hover:not(:disabled),
+.danger-button:hover:not(:disabled) {
+    background: #fbdce3;
+}
+
+button:disabled,
+#list-shopcarts-btn:disabled,
+#delete-shopcart-btn:disabled,
+.danger-button:disabled,
+.item-table button:disabled {
+    border-color: var(--line);
+    background: #edf0f5;
+    color: #5d6981;
     cursor: not-allowed;
-    opacity: 0.55;
 }
 
-#delete-shopcart-btn {
-    background: linear-gradient(135deg, #dc2626, #e11d48);
-    box-shadow: 0 6px 16px rgb(220 38 38 / 18%);
+[role="status"]:empty {
+    margin: 0;
 }
 
-[role="status"] {
-    min-height: 24px;
-    margin: 18px 0 0;
-    font-weight: 600;
-}
-
-[role="status"][data-state="pending"] {
-    color: #b45309;
+[role="status"]:not(:empty) {
+    padding: 8px 11px;
+    border-radius: 7px;
+    background: #f0f3f9;
+    overflow-wrap: anywhere;
 }
 
 [role="status"][data-state="success"] {
-    color: #15803d;
+    background: #e5f6ec;
+    color: #17613d;
+}
+
+[role="status"][data-state="pending"] {
+    background: #fff2da;
+    color: #784600;
 }
 
 [role="status"][data-state="error"] {
-    color: #dc2626;
+    background: #fff0f3;
+    color: #9c2339;
 }
 
-#created-shopcart,
 #retrieved-shopcart,
+#created-shopcart,
 #query-results {
-    margin-top: 22px;
-    padding: 20px;
-    border: 1px solid #dbeafe;
-    border-radius: 14px;
-    background: #f8fbff;
+    min-width: 0;
+    margin-top: 20px;
+    padding: clamp(13px, 2vw, 20px);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #f7f8fd;
 }
 
 dl {
     display: grid;
-    grid-template-columns: minmax(120px, 180px) 1fr;
-    gap: 10px 20px;
-    margin: 18px 0 0;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 6px 16px;
+    margin: 14px 0 20px;
+    font-size: 0.9rem;
 }
 
 dt {
-    color: #64748b;
-    font-weight: 600;
+    color: var(--muted);
 }
 
 dd {
     margin: 0;
-    color: #0f172a;
     font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+#item-actions {
+    margin-top: 10px;
+}
+
+.item-table,
+#query-results {
+    overflow-x: auto;
 }
 
 table {
     width: 100%;
-    margin-top: 16px;
-    overflow: hidden;
+    margin-top: 12px;
     border-collapse: collapse;
-    border-radius: 12px;
     background: #fff;
+    font-size: 0.85rem;
 }
 
 th,
 td {
-    padding: 14px 16px;
-    border-bottom: 1px solid #e2e8f0;
+    padding: 10px;
+    border-bottom: 1px solid var(--line);
     text-align: left;
 }
 
 th {
-    background: #eff6ff;
-    color: #1e3a8a;
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    background: #e8eafd;
+    color: #302c69;
+    white-space: nowrap;
 }
 
-tbody tr:hover {
-    background: #f8fafc;
+tbody tr:nth-child(even) {
+    background: #f7f8fc;
+}
+
+.item-table td:last-child {
+    white-space: nowrap;
+}
+
+.item-table button {
+    min-height: 32px;
+    margin-inline-end: 4px;
+    padding: 4px 8px;
 }
 
 pre {
     overflow-x: auto;
-    padding: 16px;
-    border-radius: 10px;
-    background: #0f172a;
-    color: #e2e8f0;
+    margin: 12px 0 0;
+    padding: 10px;
+    border: 1px dashed #bfc9dd;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--muted);
 }
 
-/* The Add Item form has a heading, help text, and five fields, so it wraps
-   instead of forcing everything onto a single row like the other forms. */
+#replace-items-panel,
+#retrieved-shopcart>form {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+}
+
+summary {
+    color: #3730a3;
+    font-weight: 650;
+    cursor: pointer;
+}
+
 #add-item-form {
-    flex-wrap: wrap;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-#add-item-form>h4,
 #add-item-form>p:first-of-type {
-    flex: 1 1 100%;
-    margin: 0;
+    grid-column: 1 / -1;
 }
 
-#add-item-form>p:not(:first-of-type) {
-    flex: 1 1 160px;
-    min-width: 160px;
+#replace-items-form {
+    grid-template-columns: minmax(0, 1fr);
 }
 
 [hidden] {
     display: none !important;
 }
 
-@media (min-width: 850px) {
-    main {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 24px;
+@media (max-width: 520px) {
+
+    form,
+    #add-item-form {
+        grid-template-columns: minmax(0, 1fr);
     }
 
-    h1 {
-        grid-column: 1 / -1;
-    }
-
-    main>section {
-        margin-bottom: 0;
-    }
-
-    #query-results {
-        overflow-x: auto;
+    .page-header nav {
+        width: 100%;
     }
 }
 
-@media (max-width: 640px) {
-    body {
-        padding: 28px 14px;
+.page-header {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: center;
+    gap: clamp(22px, 4.8vw, 50px);
+    min-height: clamp(250px, 34vw, 365px);
+    padding: clamp(24px, 4.4vw, 48px);
+    border-radius: 28px;
+    background:
+        linear-gradient(90deg, rgb(18 20 37 / 42%), transparent 68%),
+        url("./1.png") right center / cover no-repeat #17182b;
+}
+
+.page-header h1 {
+    max-width: 14ch;
+    font-size: clamp(2rem, 5.5vw, 3.65rem);
+    line-height: 1.16;
+}
+
+.page-header nav {
+    gap: 12px;
+}
+
+.page-header nav :is(a, button) {
+    min-height: 44px;
+    padding: 12px 19px;
+    border-radius: 12px;
+    background: rgb(23 31 59 / 72%);
+    font-size: clamp(0.875rem, 1.8vw, 1.25rem);
+    font-weight: 700;
+}
+
+.page-header nav [aria-expanded="true"],
+.page-header nav [aria-expanded="true"]:hover {
+    border-color: #e0dbff;
+    background: #e0dbff;
+    color: #241d51;
+}
+
+@media (max-width: 600px) {
+    .page-header {
+        border-radius: 18px;
+        background-position: center, 70% center;
     }
 
-    main>section {
-        padding: 22px 18px;
+    .page-header nav {
+        gap: 8px;
     }
 
-    form {
-        align-items: stretch;
-        flex-direction: column;
+    .page-header nav :is(a, button) {
+        padding-inline: 12px;
     }
+}
 
-    /* Stacked column: size Add Item fields to their content, not the
-       160px flex basis used when they share a row. */
-    #add-item-form>p:not(:first-of-type) {
-        flex: 0 0 auto;
-        min-width: 0;
-    }
+.page-header nav {
+    gap: 20px;
+}
 
-    button {
-        width: 100%;
-    }
-
-    dl {
-        grid-template-columns: 1fr;
-        gap: 4px;
-    }
-
-    dd {
-        margin-bottom: 12px;
+@media (max-width: 600px) {
+    .page-header nav {
+        gap: 12px;
     }
 }

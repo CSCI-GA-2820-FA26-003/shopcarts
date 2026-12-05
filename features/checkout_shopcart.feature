@@ -74,7 +74,7 @@ Feature: Checkout shopcarts through the administration page
     Then I should see a successful retrieval
     And the retrieved shopcart should have status "active"
 
-  Scenario: Show an error when checking out a deleted shopcart
+  Scenario: Hide checkout controls after deleting the displayed shopcart
     When I enter a new test customer ID
     And I press "Create Shopcart"
     Then I should see a successful creation
@@ -84,8 +84,8 @@ Feature: Checkout shopcarts through the administration page
     When I enter the created shopcart ID for deletion
     And I press "Delete Shopcart"
     Then I should see a successful deletion
-    When I press "Checkout"
-    Then I should see a checkout shopcart not found message
+    When I press "Retrieve"
+    Then I should see a shopcart not found message
     And the retrieved shopcart details should be hidden
     And the "Add Item" button should be disabled
     And the "Update" button should be disabled

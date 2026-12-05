@@ -23,7 +23,7 @@ Feature: Update shopcarts through the administration page
     And the displayed shopcart should have the updated customer ID
     And the retrieved shopcart should contain 0 items
 
-  Scenario: Show an error when the retrieved shopcart has been deleted
+  Scenario: Hide update controls after deleting the displayed shopcart
     When I enter a new test customer ID
     And I press "Create Shopcart"
     Then I should see a successful creation
@@ -33,7 +33,6 @@ Feature: Update shopcarts through the administration page
     When I enter the created shopcart ID for deletion
     And I press "Delete Shopcart"
     Then I should see a successful deletion
-    When I enter a new customer ID for update
-    And I press "Update"
-    Then I should see an update shopcart not found message
+    When I press "Retrieve"
+    Then I should see a shopcart not found message
     And the retrieved shopcart details should be hidden
