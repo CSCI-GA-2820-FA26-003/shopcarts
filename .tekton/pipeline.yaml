@@ -81,3 +81,13 @@ spec:
       workspaces:
         - name: source
           workspace: source
+    - name: deploy
+      runAfter: [build]
+      taskRef:
+        name: shopcarts-deploy
+      params:
+        - name: IMAGE
+          value: $(tasks.build.results.IMAGE_URL)
+      workspaces:
+        - name: source
+          workspace: source
