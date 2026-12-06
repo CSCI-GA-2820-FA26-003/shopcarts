@@ -285,3 +285,32 @@ spec:
         host=$(oc get route shopcarts -o jsonpath='{.spec.host}')
         test -n "$host"
         printf 'https://%s' "$host" > "$(results.BASE_URL.path)"
+---
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: shopcarts-bdd
+spec:
+  params:
+    - name: BASE_URL
+      type: string
+      description: HTTPS Route for the deployed application.
+  workspaces:
+    - name: source
+  steps:
+    - name: behave
+      image: quay.io/rofrano/pipeline-selenium:sp26
+      workingDir: $(workspaces.source.path)
+      env:
+        - name: BASE_URL
+          value: $(params.BASE_URL)
+      script: |
+        #!/bin/sh
+        set -eu
+        HOME=$(mktemp -d)
+        export HOME
+        python -m venv "$HOME/bdd-venv"
+        . "$HOME/bdd-venv/bin/activate"
+        pipenv sync --dev
+        curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 2 "$BASE_URL/health"
+        exec behave

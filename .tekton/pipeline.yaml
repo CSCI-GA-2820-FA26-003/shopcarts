@@ -91,3 +91,13 @@ spec:
       workspaces:
         - name: source
           workspace: source
+    - name: bdd
+      runAfter: [deploy]
+      taskRef:
+        name: shopcarts-bdd
+      params:
+        - name: BASE_URL
+          value: $(tasks.deploy.results.BASE_URL)
+      workspaces:
+        - name: source
+          workspace: source
