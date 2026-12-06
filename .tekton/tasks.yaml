@@ -254,3 +254,34 @@ spec:
     mountPath: /tmp/entitlement
     name: rhel-entitlement
     optional: true
+---
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: shopcarts-deploy
+spec:
+  params:
+    - name: IMAGE
+      type: string
+  results:
+    - name: BASE_URL
+      description: HTTPS URL of the Shopcarts application Route.
+  workspaces:
+    - name: source
+  steps:
+    - name: deploy
+      image: registry.redhat.io/openshift4/ose-cli-rhel9:v4.18
+      workingDir: $(workspaces.source.path)
+      env:
+        - name: IMAGE
+          value: $(params.IMAGE)
+      script: |
+        #!/bin/sh
+        set -eu
+        oc apply -f k8s/service.yaml -f openshift/route.yaml
+        oc set image --local -f k8s/deployment.yaml shopcarts="$IMAGE" -o yaml > /tmp/deployment.yaml
+        oc apply -f /tmp/deployment.yaml
+        oc rollout status deployment/shopcarts --timeout=5m
+        host=$(oc get route shopcarts -o jsonpath='{.spec.host}')
+        test -n "$host"
+        printf 'https://%s' "$host" > "$(results.BASE_URL.path)"
