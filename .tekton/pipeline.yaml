@@ -54,7 +54,7 @@ spec:
           workspace: source
     - name: test
       runAfter:
-        - lint
+        - clone
       taskRef:
         name: shopcarts-test
       params:
