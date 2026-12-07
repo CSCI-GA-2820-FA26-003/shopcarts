@@ -38,7 +38,7 @@ Secret values are intentionally omitted.
 | Signed push for another repository | No PipelineRun | None created during a 10-second observation |
 | Invalid signature | No PipelineRun | None created during a 10-second observation |
 | GitHub initial ping | Successful delivery | GitHub reported successful delivery |
-| Real GitHub master push | Matching PipelineRun and commit SHA | Pending |
+| Real GitHub master push | Matching PipelineRun and commit SHA | Passed. GitHub received HTTP 202, and `shopcarts-push-9nfwd` succeeded with the matching merge commit SHA. See [PR #105](https://github.com/CSCI-GA-2820-FA26-003/shopcarts/pull/105). |
 
 HTTP 202 from the EventListener acknowledges receipt. It does not
 independently prove that signature validation or filtering succeeded.
@@ -98,10 +98,3 @@ namespace. It does not create Secrets or grant cluster-scoped permissions.
 Re-run it after reapplying trigger manifests that reset these settings.
 
 The script completed successfully in liuqifan-dev.
-
-## Remaining verification
-
-After a real push to master, record the GitHub delivery status,
-delivery ID, pushed commit SHA, resulting PipelineRun name, and final
-PipelineRun status. A successful initial ping alone does not verify
-a push-triggered pipeline.
