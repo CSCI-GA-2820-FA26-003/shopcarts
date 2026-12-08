@@ -958,6 +958,22 @@ class TestShopcartService(TestCase):
         self.assertEqual(set(error_model["required"]), {"status", "error", "message"})
 
         cart = spec["paths"]["/shopcarts/{shopcart_id}"]
+        list_carts = spec["paths"]["/shopcarts"]["get"]
+        for operation, code, label in (
+            (list_carts, 400, "Bad Request"),
+            (cart["get"], 404, "Not Found"),
+        ):
+            with self.subTest(example_status=code):
+                documented = operation["responses"][str(code)]
+                self.assertEqual(
+                    documented["schema"]["$ref"],
+                    "#/definitions/ErrorResponse",
+                )
+                self.assertIn("examples", documented)
+                example = documented["examples"]["application/json"]
+                self.assertEqual(example["status"], code)
+                self.assertEqual(example["error"], label)
+                self.assertTrue(example["message"])
         checkout = spec["paths"]["/shopcarts/{shopcart_id}/checkout"]
         for operation, code in ((cart["get"], "404"), (checkout["put"], "409")):
             with self.subTest(code=code):

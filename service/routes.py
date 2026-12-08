@@ -37,6 +37,7 @@ PUT /api/shopcarts/{id}/items/{item_id} - Updates an Item in a Shopcart
 DELETE /api/shopcarts/{id}/items/{item_id} - Deletes an Item from a Shopcart
 """
 
+from copy import deepcopy
 from flask import jsonify, request, render_template
 from flask import abort as flask_abort
 from flask import current_app as app  # Import Flask application
@@ -88,7 +89,38 @@ def index():
 ######################################################################
 # Configure Swagger before initializing it
 ######################################################################
-api = Api(
+class ShopcartsApi(Api):
+    """Add endpoint-specific examples to the generated Swagger document."""
+
+    @property
+    def __schema__(self):
+        """Describe the error a client can expect from each GET operation."""
+        schema = deepcopy(super().__schema__)
+        if "error" in schema:
+            return schema
+
+        paths = schema["paths"]
+        list_errors = paths["/shopcarts"]["get"]["responses"]
+        list_errors["400"]["examples"] = {
+            "application/json": {
+                "status": 400,
+                "error": "Bad Request",
+                "message": "400 Bad Request: customer_id must be an integer, got 'abc'",
+            }
+        }
+
+        retrieve_errors = paths["/shopcarts/{shopcart_id}"]["get"]["responses"]
+        retrieve_errors["404"]["examples"] = {
+            "application/json": {
+                "status": 404,
+                "error": "Not Found",
+                "message": "404 Not Found: Shopcart with id '7' was not found",
+            }
+        }
+        return schema
+
+
+api = ShopcartsApi(
     app,
     version="1.0.0",
     title="Shopcart REST API Service",
@@ -193,16 +225,11 @@ total_model = api.model(
 error_model = api.model(
     "ErrorResponse",
     {
-        "status": fields.Integer(
-            required=True, description="HTTP status code", example=404
-        ),
-        "error": fields.String(
-            required=True, description="Error name", example="Not Found"
-        ),
+        "status": fields.Integer(required=True, description="HTTP status code"),
+        "error": fields.String(required=True, description="Error name"),
         "message": fields.String(
             required=True,
             description="Details about the failed request",
-            example="Shopcart with id '7' was not found",
         ),
     },
 )

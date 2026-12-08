@@ -283,7 +283,7 @@ curl -i -X POST http://localhost:8080/api/shopcarts/1/items \
   -d '{"product_id": 42, "name": "Notebook", "description": "A5 notebook", "price": 7.50, "quantity": 2}'
 ```
 
-Returns `201 Created` with the whole updated shopcart, not just the new item.
+Returns `201 Created` with the newly created item in the response body. The `Location` header contains the URL of that item.
 
 - `400 Bad Request`: missing or invalid item fields.
 - `404 Not Found`: no shopcart with that id.
