@@ -21,7 +21,7 @@ TestShopcartService API Service Test Suite
 import os
 import logging
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 from werkzeug.exceptions import Gone
 from wsgi import app
 from service.common import status
@@ -958,6 +958,22 @@ class TestShopcartService(TestCase):
         self.assertEqual(set(error_model["required"]), {"status", "error", "message"})
 
         cart = spec["paths"]["/shopcarts/{shopcart_id}"]
+        list_carts = spec["paths"]["/shopcarts"]["get"]
+        for operation, code, label in (
+            (list_carts, 400, "Bad Request"),
+            (cart["get"], 404, "Not Found"),
+        ):
+            with self.subTest(example_status=code):
+                documented = operation["responses"][str(code)]
+                self.assertEqual(
+                    documented["schema"]["$ref"],
+                    "#/definitions/ErrorResponse",
+                )
+                self.assertIn("examples", documented)
+                example = documented["examples"]["application/json"]
+                self.assertEqual(example["status"], code)
+                self.assertEqual(example["error"], label)
+                self.assertTrue(example["message"])
         checkout = spec["paths"]["/shopcarts/{shopcart_id}/checkout"]
         for operation, code in ((cart["get"], "404"), (checkout["put"], "409")):
             with self.subTest(code=code):
@@ -967,6 +983,20 @@ class TestShopcartService(TestCase):
                 )
 
         self.assertNotIn("schema", cart["delete"]["responses"]["204"])
+
+    def test_swagger_schema_generation_error(self):
+        """It should preserve the error when Swagger cannot generate the schema."""
+        error = {"error": "Unable to render schema"}
+
+        with patch(
+            "flask_restx.Api.__schema__",
+            new_callable=PropertyMock,
+            return_value=error,
+        ):
+            response = self.client.get("/api/swagger.json")
+
+        self.assertEqual(response.status_code, status.HTTP_500_INTERNAL_SERVER_ERROR)
+        self.assertEqual(response.get_json(), error)
 
     def test_health_outside_api(self):
         """It should keep the health check at the root, outside /api"""
