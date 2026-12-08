@@ -21,7 +21,7 @@ TestShopcartService API Service Test Suite
 import os
 import logging
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 from werkzeug.exceptions import Gone
 from wsgi import app
 from service.common import status
@@ -983,6 +983,20 @@ class TestShopcartService(TestCase):
                 )
 
         self.assertNotIn("schema", cart["delete"]["responses"]["204"])
+
+    def test_swagger_schema_generation_error(self):
+        """It should preserve the error when Swagger cannot generate the schema."""
+        error = {"error": "Unable to render schema"}
+
+        with patch(
+            "flask_restx.Api.__schema__",
+            new_callable=PropertyMock,
+            return_value=error,
+        ):
+            response = self.client.get("/api/swagger.json")
+
+        self.assertEqual(response.status_code, status.HTTP_500_INTERNAL_SERVER_ERROR)
+        self.assertEqual(response.get_json(), error)
 
     def test_health_outside_api(self):
         """It should keep the health check at the root, outside /api"""
