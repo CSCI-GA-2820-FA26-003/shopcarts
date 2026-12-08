@@ -117,6 +117,9 @@ class Shopcart(db.Model, PersistentBase):
             self.customer_id = data["customer_id"]
             # handle inner list of items (optional; a new cart can be empty)
             item_list = data.get("items", [])
+            if not isinstance(item_list, list):
+                raise DataValidationError("items must be a list")
+
             for json_item in item_list:
                 item = Item()
                 item.deserialize(json_item)
