@@ -231,8 +231,7 @@ class TestShopcartService(TestCase):
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.get_json()["customer_id"], 42)
-       
-     
+
     def test_create_shopcart_rejects_items_object(self):
         """It should reject an items object without creating a shopcart."""
         customer_id = 42
