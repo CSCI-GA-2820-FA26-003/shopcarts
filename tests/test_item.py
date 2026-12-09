@@ -184,11 +184,13 @@ class TestItem(TestCase):
         self.assertRaises(DataValidationError, item.deserialize, data)
 
     def test_deserialize_item_bad_quantity(self):
-        """It should not Deserialize an Item with a quantity that is not a positive integer"""
-        item = Item()
-        for bad in [0, -1, "2"]:
-            data = {"product_id": 1, "name": "pen", "price": 1, "quantity": bad}
-            self.assertRaises(DataValidationError, item.deserialize, data)
+        """It should reject quantities that are not positive integers."""
+        for bad in (0, -1, "2", False, True):
+            with self.subTest(quantity=bad):
+                item = Item()
+                data = {"product_id": 1, "name": "pen", "price": 1, "quantity": bad}
+                with self.assertRaises(DataValidationError):
+                    item.deserialize(data)
 
     def test_repr_and_str(self):
         """It should have a readable repr and str"""

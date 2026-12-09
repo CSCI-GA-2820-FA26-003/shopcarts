@@ -232,6 +232,67 @@ class TestShopcartService(TestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.get_json()["customer_id"], 42)
 
+    def test_create_shopcart_rejects_boolean_customer_id(self):
+        """A boolean customer ID should return 400 without creating a cart."""
+        response = self.client.post(BASE_URL, json={"customer_id": False})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertTrue(response.is_json)
+        self.assertEqual(response.get_json()["status"], status.HTTP_400_BAD_REQUEST)
+
+        carts = self.client.get(BASE_URL)
+        self.assertEqual(carts.status_code, status.HTTP_200_OK)
+        self.assertEqual(carts.get_json(), [])
+
+    def test_create_shopcart_rejects_negative_customer_id(self):
+        """A negative customer ID should return 400 without creating a cart."""
+        response = self.client.post(BASE_URL, json={"customer_id": -1})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertTrue(response.is_json)
+
+        carts = self.client.get(BASE_URL)
+        self.assertEqual(carts.status_code, status.HTTP_200_OK)
+        self.assertEqual(carts.get_json(), [])
+
+    def test_update_shopcart_rejects_negative_customer_id(self):
+        """A negative customer ID should return 400 and preserve the cart."""
+        self._assert_invalid_customer_update_preserves_cart(-1)
+
+    def test_customer_id_bounds_can_be_saved_and_queried(self):
+        """Both customer ID bounds should be accepted on update and query."""
+        max_id = 2_147_483_647
+        created = self.client.post(BASE_URL, json={"customer_id": max_id})
+        self.assertEqual(created.status_code, status.HTTP_201_CREATED)
+        cart_id = created.get_json()["id"]
+        url = f"{BASE_URL}/{cart_id}"
+
+        for customer_id in (0, max_id):
+            with self.subTest(customer_id=customer_id):
+                updated = self.client.put(url, json={"customer_id": customer_id})
+                self.assertEqual(updated.status_code, status.HTTP_200_OK)
+
+                lookup = self.client.get(
+                    BASE_URL, query_string={"customer_id": customer_id}
+                )
+                self.assertEqual(lookup.status_code, status.HTTP_200_OK)
+                self.assertEqual(
+                    [(cart["id"], cart["customer_id"]) for cart in lookup.get_json()],
+                    [(cart_id, customer_id)],
+                )
+
+    def test_create_shopcart_accepts_customer_id_zero(self):
+        """A cart created with numeric customer ID zero should be queryable."""
+        created = self.client.post(BASE_URL, json={"customer_id": 0})
+        self.assertEqual(created.status_code, status.HTTP_201_CREATED)
+        cart_id = created.get_json()["id"]
+
+        lookup = self.client.get(BASE_URL, query_string={"customer_id": 0})
+        self.assertEqual(lookup.status_code, status.HTTP_200_OK)
+        carts = lookup.get_json()
+        self.assertEqual([cart["id"] for cart in carts], [cart_id])
+        self.assertIs(type(carts[0]["customer_id"]), int)
+        self.assertEqual(carts[0]["customer_id"], 0)
+
     def test_create_shopcart_rejects_items_object(self):
         """It should reject an items object without creating a shopcart."""
         customer_id = 42
@@ -673,6 +734,12 @@ class TestShopcartService(TestCase):
                 after = self.client.get(url)
                 self.assertEqual(after.status_code, status.HTTP_200_OK)
                 self.assertEqual(after.get_json()["items"], original_items)
+
+    def test_update_shopcart_rejects_boolean_customer_id(self):
+        """A boolean customer ID should return 400 and preserve the cart."""
+        for customer_id in (False, True):
+            with self.subTest(customer_id=customer_id):
+                self._assert_invalid_customer_update_preserves_cart(customer_id)
 
     def test_update_shopcart_duplicate_customer_with_items(self):
         """A duplicate customer ID should return 400 and preserve the cart."""
@@ -1159,6 +1226,57 @@ class TestShopcartService(TestCase):
                     f"{method.upper()} {url} with {changes}",
                 )
                 self.assertEqual(response.get_json()["error"], "Bad Request")
+
+    def test_item_rejects_boolean_quantities(self):
+        """POST and PUT should reject boolean quantities and preserve the items."""
+        shopcart_id, item_id = self._create_shopcart_with_item()
+        items_url = f"{BASE_URL}/{shopcart_id}/items"
+        item_url = f"{items_url}/{item_id}"
+
+        before = self.client.get(items_url)
+        self.assertEqual(before.status_code, status.HTTP_200_OK)
+        original_items = before.get_json()
+        self.assertEqual([item["id"] for item in original_items], [item_id])
+
+        for quantity in (True, False):
+            for method, url in (("post", items_url), ("put", item_url)):
+                with self.subTest(method=method, quantity=quantity):
+                    response = getattr(self.client, method)(
+                        url, json=self._valid_item(quantity=quantity)
+                    )
+                    self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                    self.assertTrue(response.is_json)
+                    self.assertEqual(
+                        response.get_json()["status"], status.HTTP_400_BAD_REQUEST
+                    )
+
+                    after = self.client.get(items_url)
+                    self.assertEqual(after.status_code, status.HTTP_200_OK)
+                    self.assertEqual(after.get_json(), original_items)
+
+    def test_item_saves_quantity_one(self):
+        """POST and PUT should persist the minimum valid quantity of one."""
+        shopcart = ShopcartFactory()
+        shopcart.create()
+        items_url = f"{BASE_URL}/{shopcart.id}/items"
+
+        created = self.client.post(items_url, json=self._valid_item(quantity=1))
+        self.assertEqual(created.status_code, status.HTTP_201_CREATED)
+        item_url = f"{items_url}/{created.get_json()['id']}"
+
+        saved = self.client.get(item_url)
+        self.assertEqual(saved.status_code, status.HTTP_200_OK)
+        self.assertEqual(saved.get_json()["quantity"], 1)
+
+        for quantity in (2, 1):
+            updated = self.client.put(
+                item_url, json=self._valid_item(quantity=quantity)
+            )
+            self.assertEqual(updated.status_code, status.HTTP_200_OK)
+
+            saved = self.client.get(item_url)
+            self.assertEqual(saved.status_code, status.HTTP_200_OK)
+            self.assertEqual(saved.get_json()["quantity"], quantity)
 
     def test_item_rejects_non_finite_prices(self):
         """POST and PUT should reject non-finite prices and preserve the cart."""

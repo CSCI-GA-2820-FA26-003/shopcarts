@@ -44,10 +44,8 @@ from flask import current_app as app  # Import Flask application
 from flask_restx import Api, Resource, fields, reqparse
 from service.models import Shopcart, Item, DataValidationError
 from service.models import STATUS_ACTIVE, STATUS_CHECKED_OUT
+from service.models.shopcart import MAX_CUSTOMER_ID
 from service.common import status  # HTTP Status Codes
-
-# Largest value a PostgreSQL INTEGER column can hold
-MAX_CUSTOMER_ID = 2**31 - 1
 
 # URL converter for ids in the path. Ids larger than a PostgreSQL INTEGER
 # overflow the lookup query, so they do not match the route and get a 404.
@@ -170,7 +168,10 @@ create_model = api.model(
     "ShopcartCreate",
     {
         "customer_id": fields.Integer(
-            required=True, description="The id of the customer who owns the Shopcart"
+            required=True,
+            min=0,
+            max=MAX_CUSTOMER_ID,
+            description="The id of the customer who owns the Shopcart",
         ),
         "items": fields.List(
             fields.Nested(item_create_model),
@@ -183,7 +184,9 @@ update_model = api.model(
     "ShopcartUpdate",
     {
         "customer_id": fields.Integer(
-            description="A new customer id for the Shopcart (left unchanged if omitted)"
+            min=0,
+            max=MAX_CUSTOMER_ID,
+            description="A new customer id for the Shopcart (left unchanged if omitted)",
         ),
         "items": fields.List(
             fields.Nested(item_create_model),
@@ -199,7 +202,10 @@ shopcart_model = api.model(
             readonly=True, description="The unique id assigned internally by service"
         ),
         "customer_id": fields.Integer(
-            required=True, description="The id of the customer who owns the Shopcart"
+            required=True,
+            min=0,
+            max=MAX_CUSTOMER_ID,
+            description="The id of the customer who owns the Shopcart",
         ),
         "status": fields.String(
             readonly=True,
@@ -342,11 +348,18 @@ class ShopcartResource(Resource):
             abort(status.HTTP_400_BAD_REQUEST, "Request body must be a JSON object")
 
         # Validate customer_id before changing the shopcart
-        if "customer_id" in data and not isinstance(data["customer_id"], int):
-            abort(
-                status.HTTP_400_BAD_REQUEST,
-                "customer_id must be an integer",
-            )
+        if "customer_id" in data:
+            customer_id = data["customer_id"]
+            if isinstance(customer_id, bool) or not isinstance(customer_id, int):
+                abort(
+                    status.HTTP_400_BAD_REQUEST,
+                    "customer_id must be an integer",
+                )
+            if not 0 <= customer_id <= MAX_CUSTOMER_ID:
+                abort(
+                    status.HTTP_400_BAD_REQUEST,
+                    f"customer_id must be between 0 and {MAX_CUSTOMER_ID}",
+                )
 
         # Replace the entire item list if provided
         if "items" in data:

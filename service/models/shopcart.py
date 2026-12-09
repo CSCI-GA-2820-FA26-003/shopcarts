@@ -27,6 +27,8 @@ logger = logging.getLogger("flask.app")
 
 STATUS_ACTIVE = "active"
 STATUS_CHECKED_OUT = "checked_out"
+# Largest value a PostgreSQL INTEGER column can hold
+MAX_CUSTOMER_ID = 2**31 - 1
 
 
 ######################################################################
@@ -110,11 +112,16 @@ class Shopcart(db.Model, PersistentBase):
             data (dict): A dictionary containing the resource data
         """
         try:
-            if not isinstance(data["customer_id"], int):
+            customer_id = data["customer_id"]
+            if isinstance(customer_id, bool) or not isinstance(customer_id, int):
                 raise DataValidationError(
                     "Invalid Shopcart: customer_id must be an integer"
                 )
-            self.customer_id = data["customer_id"]
+            if not 0 <= customer_id <= MAX_CUSTOMER_ID:
+                raise DataValidationError(
+                    f"Invalid Shopcart: customer_id must be between 0 and {MAX_CUSTOMER_ID}"
+                )
+            self.customer_id = customer_id
             # handle inner list of items (optional; a new cart can be empty)
             item_list = data.get("items", [])
             if not isinstance(item_list, list):
