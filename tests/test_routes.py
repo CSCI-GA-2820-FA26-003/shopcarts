@@ -231,6 +231,22 @@ class TestShopcartService(TestCase):
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.get_json()["customer_id"], 42)
+       
+     
+    def test_create_shopcart_rejects_items_object(self):
+        """It should reject an items object without creating a shopcart."""
+        customer_id = 42
+        response = self.client.post(
+            BASE_URL,
+            json={"customer_id": customer_id, "items": {}},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertTrue(response.is_json)
+
+        lookup = self.client.get(BASE_URL, query_string={"customer_id": customer_id})
+        self.assertEqual(lookup.status_code, status.HTTP_200_OK)
+        self.assertEqual(lookup.get_json(), [])
 
     # ----------------------------------------------------------
     # TEST READ
@@ -640,19 +656,24 @@ class TestShopcartService(TestCase):
         )
 
     def test_update_shopcart_invalid_items(self):
-        """It should return 400 when items is not a list"""
-        shopcart = ShopcartFactory()
-        shopcart.create()
+        """It should reject non-array items and preserve the original items."""
+        shopcart_id, item_id = self._create_shopcart_with_item()
+        url = f"{BASE_URL}/{shopcart_id}"
 
-        response = self.client.put(
-            f"{BASE_URL}/{shopcart.id}",
-            json={
-                "customer_id": shopcart.customer_id,
-                "items": "not-a-list",
-            },
-        )
+        before = self.client.get(url)
+        self.assertEqual(before.status_code, status.HTTP_200_OK)
+        original_items = before.get_json()["items"]
+        self.assertEqual([item["id"] for item in original_items], [item_id])
 
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        for invalid_items in ({}, "not-a-list"):
+            with self.subTest(items=invalid_items):
+                response = self.client.put(url, json={"items": invalid_items})
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertTrue(response.is_json)
+
+                after = self.client.get(url)
+                self.assertEqual(after.status_code, status.HTTP_200_OK)
+                self.assertEqual(after.get_json()["items"], original_items)
 
     ######################################################################
     #  T E S T   U P D A T E

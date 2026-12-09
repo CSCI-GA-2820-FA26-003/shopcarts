@@ -88,7 +88,7 @@ import: ## Import the image into the local K3D cluster
 
 .PHONY: deploy
 deploy: ## Deploy PostgreSQL, Flask, and Ingress
-	$(KUBECTL) get secret postgres-credentials shopcarts-db-connection -o name
+	bash k8s/ensure-secrets.sh "$(KUBE_CONTEXT)" "$(NAMESPACE)"
 	$(KUBECTL) apply -f k8s/postgres/
 	$(KUBECTL) rollout status statefulset/postgres --timeout=180s
 	$(KUBECTL) apply -f k8s/deployment.yaml -f k8s/service.yaml
