@@ -1126,6 +1126,60 @@ class TestShopcartService(TestCase):
                 )
                 self.assertEqual(response.get_json()["error"], "Bad Request")
 
+    def test_item_rejects_non_finite_prices(self):
+        """POST and PUT should reject non-finite prices and preserve the cart."""
+        shopcart_id, item_id = self._create_shopcart_with_item()
+        items_url = f"{BASE_URL}/{shopcart_id}/items"
+        item_url = f"{items_url}/{item_id}"
+
+        before = self.client.get(items_url)
+        self.assertEqual(before.status_code, status.HTTP_200_OK)
+        original_items = before.get_json()
+        self.assertEqual([item["id"] for item in original_items], [item_id])
+
+        for price in ("NaN", "Infinity", "-Infinity"):
+            for method, url in (("post", items_url), ("put", item_url)):
+                with self.subTest(method=method, price=price):
+                    response = getattr(self.client, method)(
+                        url, json=self._valid_item(price=price)
+                    )
+                    self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                    self.assertTrue(response.is_json)
+                    self.assertEqual(
+                        response.get_json()["status"], status.HTTP_400_BAD_REQUEST
+                    )
+
+                    after = self.client.get(items_url)
+                    self.assertEqual(after.status_code, status.HTTP_200_OK)
+                    self.assertEqual(after.get_json(), original_items)
+
+    def test_item_saves_zero_and_decimal_prices(self):
+        """POST and PUT should persist both zero and decimal prices."""
+        shopcart = ShopcartFactory()
+        shopcart.create()
+        items_url = f"{BASE_URL}/{shopcart.id}/items"
+
+        for create_price, update_price in ((0, 7.50), (7.50, 0)):
+            with self.subTest(create_price=create_price, update_price=update_price):
+                created = self.client.post(
+                    items_url, json=self._valid_item(price=create_price)
+                )
+                self.assertEqual(created.status_code, status.HTTP_201_CREATED)
+                item_url = f"{items_url}/{created.get_json()['id']}"
+
+                saved = self.client.get(item_url)
+                self.assertEqual(saved.status_code, status.HTTP_200_OK)
+                self.assertEqual(saved.get_json()["price"], create_price)
+
+                updated = self.client.put(
+                    item_url, json=self._valid_item(price=update_price)
+                )
+                self.assertEqual(updated.status_code, status.HTTP_200_OK)
+
+                saved = self.client.get(item_url)
+                self.assertEqual(saved.status_code, status.HTTP_200_OK)
+                self.assertEqual(saved.get_json()["price"], update_price)
+
     def test_wrong_content_type(self):
         """It should return 415 for a text/plain body"""
         shopcart_id, item_id = self._create_shopcart_with_item()
