@@ -79,7 +79,10 @@ class Item(db.Model, PersistentBase):
             self.product_id = data["product_id"]
             self.name = data["name"]
             self.description = data.get("description")
-            self.price = Decimal(str(data["price"]))
+            price = Decimal(str(data["price"]))
+            if not price.is_finite():
+                raise DataValidationError("Invalid Item: price must be finite")
+            self.price = price
             self.quantity = data["quantity"]
             if not isinstance(self.quantity, int) or self.quantity < 1:
                 raise DataValidationError(
