@@ -37,7 +37,7 @@ spec:
       image: python:3.12-bookworm
       workingDir: $(workspaces.source.path)
       env:
-        - name: DATABASE_URI
+        - name: TEST_DATABASE_URI
           valueFrom:
             secretKeyRef:
               name: $(params.test-db-secret)

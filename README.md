@@ -42,7 +42,9 @@ Run all tests:
 make test
 ```
 
-Tests must pass with at least 95% coverage. They clear Shopcart and Item records in the configured database, so only run them against a development or test database.
+Tests require at least 95% coverage. By default, `make test` and `pytest` use the connection settings from `DATABASE_URI` and select the `testdb` database. Create `testdb` before the first local test run.
+
+To use a different dedicated test database, set `TEST_DATABASE_URI`. The suite clears Shopcart and Item records in the selected test database. If pytest cannot connect to it, it stops before collecting tests.
 
 Run the code checks:
 
