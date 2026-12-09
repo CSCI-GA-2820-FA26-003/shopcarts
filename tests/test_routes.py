@@ -221,6 +221,17 @@ class TestShopcartService(TestCase):
         self.assertEqual(new_shopcart["customer_id"], test_shopcart.customer_id)
         self.assertEqual(new_shopcart["items"], [])
 
+    def test_create_shopcart_with_json_charset(self):
+        """It should create a shopcart when the JSON content type includes a charset."""
+        response = self.client.post(
+            BASE_URL,
+            json={"customer_id": 42},
+            content_type="application/json; charset=utf-8",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.get_json()["customer_id"], 42)
+
     def test_create_shopcart_rejects_items_object(self):
         """It should reject an items object without creating a shopcart."""
         customer_id = 42
