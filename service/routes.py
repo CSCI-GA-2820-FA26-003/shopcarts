@@ -341,14 +341,12 @@ class ShopcartResource(Resource):
         if not isinstance(data, dict):
             abort(status.HTTP_400_BAD_REQUEST, "Request body must be a JSON object")
 
-        # Update customer_id if provided
-        if "customer_id" in data:
-            if not isinstance(data["customer_id"], int):
-                abort(
-                    status.HTTP_400_BAD_REQUEST,
-                    "customer_id must be an integer",
-                )
-            shopcart.customer_id = data["customer_id"]
+        # Validate customer_id before changing the shopcart
+        if "customer_id" in data and not isinstance(data["customer_id"], int):
+            abort(
+                status.HTTP_400_BAD_REQUEST,
+                "customer_id must be an integer",
+            )
 
         # Replace the entire item list if provided
         if "items" in data:
@@ -365,6 +363,10 @@ class ShopcartResource(Resource):
                 replacement_items.append(item)
 
             shopcart.items = replacement_items
+
+        # Assign customer_id after replacing items to avoid an early autoflush
+        if "customer_id" in data:
+            shopcart.customer_id = data["customer_id"]
 
         # Save the changes
         shopcart.update()

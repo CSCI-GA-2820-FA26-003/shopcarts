@@ -674,6 +674,40 @@ class TestShopcartService(TestCase):
                 self.assertEqual(after.status_code, status.HTTP_200_OK)
                 self.assertEqual(after.get_json()["items"], original_items)
 
+    def test_update_shopcart_duplicate_customer_with_items(self):
+        """A duplicate customer ID should return 400 and preserve the cart."""
+        other = ShopcartFactory()
+        other.create()
+        self._assert_invalid_customer_update_preserves_cart(other.customer_id)
+
+    def test_update_shopcart_out_of_range_customer_with_items(self):
+        """An out-of-range customer ID should return 400 and preserve the cart."""
+        self._assert_invalid_customer_update_preserves_cart(99_999_999_999)
+
+    def _assert_invalid_customer_update_preserves_cart(self, customer_id):
+        shopcart_id, item_id = self._create_shopcart_with_item()
+        url = f"{BASE_URL}/{shopcart_id}"
+
+        before = self.client.get(url)
+        self.assertEqual(before.status_code, status.HTTP_200_OK)
+        original = before.get_json()
+        self.assertEqual([item["id"] for item in original["items"]], [item_id])
+
+        with app.app_context():
+            response = self.client.put(
+                url,
+                json={"customer_id": customer_id, "items": []},
+            )
+
+        with app.app_context():
+            after = self.client.get(url)
+        self.assertEqual(after.status_code, status.HTTP_200_OK)
+        self.assertEqual(after.get_json(), original)
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertTrue(response.is_json)
+        self.assertEqual(response.get_json()["status"], status.HTTP_400_BAD_REQUEST)
+
     ######################################################################
     #  T E S T   U P D A T E
     ######################################################################
