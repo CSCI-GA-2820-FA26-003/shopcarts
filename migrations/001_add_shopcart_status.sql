@@ -1,0 +1,2 @@
+ALTER TABLE shopcart
+    ADD COLUMN IF NOT EXISTS status VARCHAR(16) NOT NULL DEFAULT 'active';

@@ -116,6 +116,7 @@ shopcart (1) ──────< (many) item
 | --- | --- | --- |
 | `id` | Integer | Primary key |
 | `customer_id` | Integer | Not null, unique |
+| `status` | String(16) | Not null, defaults to `active`. Checkout changes it to `checked_out`. |
 
 **item**
 
@@ -135,6 +136,27 @@ Notes:
 - Deleting a shopcart deletes all of its items (cascade).
 - `price` is stored as a fixed-point decimal to avoid floating-point rounding errors.
 - `quantity` must be a positive integer. This is enforced when a request is deserialized, not by a database constraint.
+
+### Upgrade an existing local database
+
+If your database was created before checkout support was added, its `shopcart` table may be missing the `status` column. From the repository root in the Dev Container, activate the project’s Python environment and run the following command with `DATABASE_URI` pointing to the local database you want to upgrade.
+
+```bash
+python - <<'PY'
+import os
+from pathlib import Path
+
+from sqlalchemy import create_engine
+
+migration = Path("migrations/001_add_shopcart_status.sql").read_text()
+engine = create_engine(os.environ["DATABASE_URI"])
+with engine.begin() as connection:
+    connection.exec_driver_sql(migration)
+PY
+```
+
+Existing carts receive the `active` status and retain their items. You can run the migration again safely. Carts already marked `checked_out` keep that status.
+
 ## API
 
 The REST API is served under `/api`, so the shopcart collection is at `/api/shopcarts`. Interactive Swagger documentation, with every endpoint, model and response code, is at [`/apidocs/`](http://localhost:8080/apidocs/), and the OpenAPI (Swagger 2.0) specification is at `/api/swagger.json`. The administration page (`/`) and the health check (`/health`) stay at the root, outside `/api`.
