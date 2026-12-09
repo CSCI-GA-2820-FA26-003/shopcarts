@@ -83,11 +83,16 @@ class Item(db.Model, PersistentBase):
             if not price.is_finite():
                 raise DataValidationError("Invalid Item: price must be finite")
             self.price = price
-            self.quantity = data["quantity"]
-            if not isinstance(self.quantity, int) or self.quantity < 1:
+            quantity = data["quantity"]
+            if (
+                isinstance(quantity, bool)
+                or not isinstance(quantity, int)
+                or quantity < 1
+            ):
                 raise DataValidationError(
                     "Invalid Item: quantity must be a positive integer"
                 )
+            self.quantity = quantity
         except InvalidOperation as error:
             raise DataValidationError("Invalid Item: price must be a number") from error
         except AttributeError as error:

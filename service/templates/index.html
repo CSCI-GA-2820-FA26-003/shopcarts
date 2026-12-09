@@ -27,7 +27,7 @@
       <form id="create-shopcart-form" data-endpoint="{{ shopcarts_url }}">
         <p>
           <label for="customer-id">Customer ID</label>
-          <input id="customer-id" name="customer_id" type="number" min="1" max="{{ max_customer_id }}" step="1"
+          <input id="customer-id" name="customer_id" type="number" min="0" max="{{ max_customer_id }}" step="1"
             required>
         </p>
         <button id="create-shopcart-btn" type="submit" disabled>Create Shopcart</button>
@@ -171,7 +171,7 @@
           <h4>Update Shopcart</h4>
           <p>
             <label for="update-customer-id">New Customer ID</label>
-            <input id="update-customer-id" name="customer_id" type="number" min="1" max="{{ max_customer_id }}" step="1"
+            <input id="update-customer-id" name="customer_id" type="number" min="0" max="{{ max_customer_id }}" step="1"
               required>
           </p>
           <button id="update-shopcart-btn" type="submit" disabled>Update</button>
@@ -195,7 +195,7 @@
       <form id="query-shopcart-form" data-endpoint="{{ shopcarts_url }}">
         <p>
           <label for="query-customer-id">Customer ID</label>
-          <input id="query-customer-id" name="customer_id" type="number" min="1" max="{{ max_customer_id }}" step="1"
+          <input id="query-customer-id" name="customer_id" type="number" min="0" max="{{ max_customer_id }}" step="1"
             required>
         </p>
         <button id="query-shopcart-btn" type="submit" disabled>Search Shopcarts</button>
